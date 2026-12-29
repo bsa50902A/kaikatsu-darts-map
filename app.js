@@ -20,9 +20,7 @@
   const vacancyInFlight = new Set();
   const VACANCY_CACHE_MS = 10 * 60 * 1000;
   const VACANCY_ERROR_RETRY_MS = 60 * 1000;
-  const VACANCY_API = 'https://jx5rl6ilkg.execute-api.ap-northeast-1.amazonaws.com/prd/empty_seat';
-  const VACANCY_JS = 'https://www.kaikatsu.jp/common/js/shop_vacancy.js';
-  let vacancyApiKeyPromise;
+  const VACANCY_API = (window.VACANCY_API || '').replace(/\/$/, ''); // 中継サーバー (config.js)
   let lastVacancyError = '';
 
   // 成功した結果だけを端末内に保存し、ページ再読込時も10分間は再利用する。
@@ -44,45 +42,14 @@
     } catch { /* 保存できなくても空席取得は継続 */ }
   }
 
-  function loadVacancyApiKey() {
-    if (vacancyApiKeyPromise) return vacancyApiKeyPromise;
-    vacancyApiKeyPromise = (async () => {
-      // 外部JSの変数スコープには依存せず、公式公開JSのソースからキーを抽出する。
-      // APIキー自体は画面・ログ・ストレージへ出力しない。
-      let response;
-      try {
-        response = await fetch(VACANCY_JS, {
-          mode: 'cors',
-          cache: 'no-store',
-          headers: { Accept: 'text/javascript, application/javascript, */*' },
-          signal: AbortSignal.timeout(15000),
-        });
-      } catch (error) {
-        throw new Error('公式JSの取得に失敗しました（CORSまたは通信制限）: ' + (error?.message || String(error)));
-      }
-      if (!response.ok) throw new Error(`公式JS取得 HTTP ${response.status}`);
-      const source = await response.text();
-      const match = source.match(/\\bprod_api_key\\s*=\\s*['"]([^'"]+)['"]/);
-      if (!match) throw new Error('公式JS内にAPIキーの代入が見つかりませんでした');
-      return match[1];
-    })().catch((error) => {
-      vacancyApiKeyPromise = null;
-      throw error;
-    });
-    return vacancyApiKeyPromise;
-  }
-
-  function parseDartsVacancy(data) {
-    if (!data || (data.status !== 0 && data.status !== '0') || !Array.isArray(data.seat_type)) {
-      throw new Error('空席APIの応答形式が不正です');
-    }
-    const darts = data.seat_type.find((seat) =>
-      seat.seat_name === 'ダーツ' || String(seat.category_id) === '10');
-    if (!darts || typeof darts.seat_status !== 'string') return 'unknown';
-    const status = darts.seat_status.trim();
-    if (status.includes('満席') || /^残\s*0/.test(status)) return 'full';
-    if (/残\s*(?:[1-9]\d*|10席以上)/.test(status) || status.includes('空席あり')) return 'available';
-    return 'unknown';
+  // 中継サーバーが返すダーツ席の文言 (「残3席」「残10席以上」「満席」) を判定する
+  function parseDartsVacancy(seats) {
+    const texts = (seats || []).map((seat) => String(seat.status ?? '').trim());
+    const isFull = (t) => t.includes('満席') || /^残\s*0/.test(t);
+    const label = texts.join('・');
+    if (texts.some((t) => /残\s*[1-9]/.test(t) || t.includes('空席あり'))) return { status: 'available', label };
+    if (texts.length && texts.every(isFull)) return { status: 'full', label: '満席' };
+    return null;
   }
 
   const vacancyState = (store) => {
@@ -93,75 +60,45 @@
       return { status: 'unknown', label: '情報を取得中／情報なし' };
     }
     return item.status === 'available'
-      ? { status: 'available', label: '空席あり' }
+      ? { status: 'available', label: `空席あり${item.label ? `（${item.label}）` : ''}` }
       : { status: 'full', label: '満席' };
   };
 
-  async function fetchStoreVacancy(store) {
+  const needsVacancy = (store) => {
     if (!store.darts.length || vacancyInFlight.has(store.code)) return false;
-    const cached = vacancyStatuses.get(store.code);
-    if (cached && Date.now() - cached.updatedAt < (cached.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS)) return false;
-    vacancyInFlight.add(store.code);
-    try {
-      const key = await loadVacancyApiKey();
-      const url = new URL(VACANCY_API);
-      url.searchParams.set('store_cd', store.code);
-      const response = await fetch(url, {
-        headers: { 'x-api-key': key, Accept: 'application/json' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) throw new Error(`空席API HTTP ${response.status}`);
-      const data = await response.json();
-      const status = parseDartsVacancy(data);
-      if (status === 'unknown') throw new Error('ダーツ席の状態を判定できませんでした');
-      vacancyStatuses.set(store.code, { status, updatedAt: Date.now() });
-      saveVacancyCache();
-    } catch (error) {
-      const message = error?.message || String(error);
-      const isNewError = message !== lastVacancyError;
-      lastVacancyError = message;
-      // 同じエラーを20店舗分繰り返さず、画面には1件だけ表示する。
-      const statusNode = $('status');
-      if (statusNode && isNewError) {
-        statusNode.textContent = statusNode.textContent.split('\\n取得エラー:')[0] + `\n取得エラー: ${lastVacancyError}`;
-      }
-      vacancyStatuses.set(store.code, { status: 'error', updatedAt: Date.now() });
-      console.warn(`${store.name}の空席情報を取得できませんでした:`, error);
-    } finally {
-      vacancyInFlight.delete(store.code);
-    }
-    return true;
-  }
+    const item = vacancyStatuses.get(store.code);
+    const ttl = item?.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS;
+    return !item || Date.now() - item.updatedAt >= ttl;
+  };
 
-  let vacancyQueueRunning = false;
-  let latestVisibleStores = [];
+  // 表示中の近隣店舗のうち、未取得か期限切れの店舗だけをまとめて問い合わせる
   async function fetchVisibleVacancies(near) {
-    const targets = near.filter((store) => store.darts.length).slice(0, LIMIT);
-    if (!targets.length || vacancyQueueRunning) return;
-    vacancyQueueRunning = true;
-    let changed = false;
+    const codes = near.filter(needsVacancy).map((store) => store.code);
+    if (!codes.length) return;
+    codes.forEach((code) => vacancyInFlight.add(code));
+    let stores = {};
+    lastVacancyError = '';
     try {
-      // 同時アクセスを2件に抑え、対象は現在表示中の近隣店舗だけに限定する。
-      let next = 0;
-      const worker = async () => {
-        while (next < targets.length) {
-          const store = targets[next++];
-          if (await fetchStoreVacancy(store)) changed = true;
-        }
-      };
-      await Promise.all([worker(), worker()]);
-    } finally {
-      vacancyQueueRunning = false;
-      // 取得完了後に一度だけ再描画し、通信中の一覧・ピンのちらつきを防ぐ。
-      if (changed) render();
-      else if (latestVisibleStores.some((store) => {
-        if (!store.darts.length) return false;
-        const item = vacancyStatuses.get(store.code);
-        const ttl = item?.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS;
-        return !item || Date.now() - item.updatedAt >= ttl;
-      })) fetchVisibleVacancies(latestVisibleStores);
+      if (!VACANCY_API) throw new Error('中継サーバーのURLが未設定です');
+      const response = await fetch(`${VACANCY_API}/vacancy?stores=${codes.join(',')}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw new Error(`中継サーバー HTTP ${response.status}`);
+      ({ stores } = await response.json());
+    } catch (error) {
+      lastVacancyError = error?.message || String(error);
+      console.warn('空席情報を取得できませんでした:', error);
     }
+    for (const code of codes) {
+      const result = parseDartsVacancy(stores[code]?.seats);
+      vacancyStatuses.set(code, result
+        ? { ...result, updatedAt: Math.min(stores[code].at, Date.now()) }
+        : { status: 'error', updatedAt: Date.now() });
+      vacancyInFlight.delete(code);
+    }
+    saveVacancyCache();
+    render(); // 取得完了後に一度だけ描き直す
   }
 
   const jst = (s) => new Date(s.replace(/\//g, '-').replace(' ', 'T') + ':00+09:00');
@@ -190,7 +127,6 @@
       .sort((a, b) => a.m - b.m)
       .slice(0, LIMIT);
 
-    latestVisibleStores = near;
     pins.clearLayers();
     $('list').replaceChildren();
     near.forEach((s, i) => {
@@ -298,5 +234,8 @@
   $('recenter').onclick = () => (me ? map.setView(me.latlng, Math.max(map.getZoom(), 15)) : locate());
   $('dartsOnly').onchange = render;
   locate();
-  // 初回検索時に表示中の店舗だけ取得。再読込後も10分キャッシュを利用。
+  // 開いたままでも空席を更新する。吹き出しを読んでいる間と、画面が隠れている間は待つ
+  setInterval(() => {
+    if (!document.hidden && !document.querySelector('.leaflet-popup')) render();
+  }, 60 * 1000);
 })();

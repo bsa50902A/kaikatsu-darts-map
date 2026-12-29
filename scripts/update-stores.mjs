@@ -47,5 +47,8 @@ if (stores.size < 100) throw new Error(`店舗数が少なすぎます (${stores
 
 const out = { updated: new Date().toISOString().slice(0, 10), stores: [...stores.values()] };
 await writeFile(new URL('../stores.js', import.meta.url), `window.STORE_DATA = ${JSON.stringify(out)};\n`);
+// 中継サーバーが問い合わせてよい店舗 (ダーツのある店舗だけ)
+await writeFile(new URL('../worker/src/store-codes.json', import.meta.url),
+  `${JSON.stringify(out.stores.filter((s) => s.darts.length).map((s) => s.code))}\n`);
 console.log(`${stores.size}店舗 (ダーツあり ${out.stores.filter((s) => s.darts.length).length}) / 座標なしで除外 ${missing.length}`);
 if (missing.length) console.log(missing.join('\n'));

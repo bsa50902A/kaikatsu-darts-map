@@ -1,0 +1,12 @@
+{
+  "name": "kaikatsu-darts-vacancy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "ALLOWED_ORIGIN": "https://bsa50902a.github.io",
+    "KAIKATSU_API_URL": "https://jx5rl6ilkg.execute-api.ap-northeast-1.amazonaws.com/prd/empty_seat"
+  },
+  // キーは KAIKATSU_API_KEY という名前の Secret に登録する。ここには書かない。
+  "durable_objects": { "bindings": [{ "name": "VACANCY", "class_name": "VacancyStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VacancyStore"] }]
+}
