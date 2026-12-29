@@ -29,11 +29,19 @@ label { display:inline-flex; align-items:center; gap:6px; min-height:32px; }
 :focus-visible { outline:3px solid #e39a1f; outline-offset:2px; }
 footer { padding:16px; color:var(--muted); font-size:12px; }
 footer p { margin:0 0 4px; }
-/* 店舗: しずく形の赤いピン。先端が店舗の位置を指す */
-.pin span { position:absolute; left:0; top:0; display:grid; place-items:center; width:34px; height:34px;
-  border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#d93025; border:2px solid #fff; box-shadow:-1px 1px 5px #0007; }
-.pin b { transform:rotate(45deg); color:#fff; font-size:15px; line-height:1; }
-.pin.nodarts span { background:#69767b; }
+/* 店舗ピン: 数字は表示せず、ダーツの空席状況を色で示す */
+.pin span { position:absolute; left:0; top:0; display:block; width:34px; height:34px;
+  border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#7b858a; border:2px solid #fff; box-shadow:-1px 1px 5px #0007; }
+.pin.available span { background:#18864b; }
+.pin.full span { background:#d93025; }
+.pin.nodarts span { background:#7b858a; }
+.vacancy-state { margin:6px 0 2px; color:var(--muted); font-size:13px; font-weight:600; }
+.vacancy-legend { display:flex; flex-wrap:wrap; gap:8px 14px; margin:8px 0; }
+.vacancy-legend span { display:inline-flex; align-items:center; gap:5px; }
+.vacancy-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; }
+.vacancy-legend .available { background:#18864b; }
+.vacancy-legend .full { background:#d93025; }
+.vacancy-legend .unknown { background:#7b858a; }
 /* 現在地 */
 .me { pointer-events:none; }
 .me span { position:absolute; inset:0; border-radius:50%; background:#1a73e8; border:3px solid #fff; box-shadow:0 1px 5px #0007; }

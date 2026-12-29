@@ -1,0 +1,24 @@
+name: Probe Kaikatsu vacancy API
+
+on:
+  push:
+    branches:
+      - feature/darts-vacancy-pin-colors
+    paths:
+      - scripts/probe-vacancy.mjs
+      - .github/workflows/probe-vacancy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      STORE_CODE: '20283'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check official vacancy API
+        run: node scripts/probe-vacancy.mjs

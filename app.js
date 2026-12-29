@@ -16,6 +16,140 @@
   let wantSearch = false;
   let origin = null;
   let originLabel = '';
+  const vacancyStatuses = new Map();
+  const vacancyInFlight = new Set();
+  const VACANCY_CACHE_MS = 10 * 60 * 1000;
+  const VACANCY_ERROR_RETRY_MS = 60 * 1000;
+  const VACANCY_API = 'https://jx5rl6ilkg.execute-api.ap-northeast-1.amazonaws.com/prd/empty_seat';
+  const VACANCY_JS = 'https://www.kaikatsu.jp/common/js/shop_vacancy.js';
+  let vacancyApiKeyPromise;
+
+  // 成功した結果だけを端末内に保存し、ページ再読込時も10分間は再利用する。
+  try {
+    const saved = JSON.parse(localStorage.getItem('kaikatsu-darts-vacancy-cache') || '{}');
+    for (const [code, item] of Object.entries(saved)) {
+      if (['available', 'full'].includes(item.status) &&
+          Number.isFinite(item.updatedAt) && Date.now() - item.updatedAt < VACANCY_CACHE_MS) {
+        vacancyStatuses.set(code, item);
+      }
+    }
+  } catch { /* localStorageが使えない環境ではメモリ内キャッシュのみ */ }
+
+  function saveVacancyCache() {
+    try {
+      const saved = Object.fromEntries([...vacancyStatuses].filter(([, item]) =>
+        ['available', 'full'].includes(item.status) && Date.now() - item.updatedAt < VACANCY_CACHE_MS));
+      localStorage.setItem('kaikatsu-darts-vacancy-cache', JSON.stringify(saved));
+    } catch { /* 保存できなくても空席取得は継続 */ }
+  }
+
+  function loadVacancyApiKey() {
+    if (vacancyApiKeyPromise) return vacancyApiKeyPromise;
+    vacancyApiKeyPromise = new Promise((resolve, reject) => {
+      // 公式公開JSを通常のscriptとして読み込む。APIキー自体は保存・表示しない。
+      const script = document.createElement('script');
+      script.src = VACANCY_JS;
+      script.async = true;
+      script.onload = () => {
+        // 公式JS内の初期化処理が遅れて実行される場合に備えて少し待つ。
+        const startedAt = Date.now();
+        const checkKey = () => {
+          const key = window.prod_api_key;
+          if (typeof key === 'string' && key.length) resolve(key);
+          else if (Date.now() - startedAt > 3000) reject(new Error('公式JSからAPIキーを取得できませんでした'));
+          else window.setTimeout(checkKey, 50);
+        };
+        checkKey();
+      };
+      script.onerror = () => reject(new Error('公式空席スクリプトを読み込めませんでした'));
+      document.head.append(script);
+    });
+    return vacancyApiKeyPromise;
+  }
+
+  function parseDartsVacancy(data) {
+    if (!data || (data.status !== 0 && data.status !== '0') || !Array.isArray(data.seat_type)) {
+      throw new Error('空席APIの応答形式が不正です');
+    }
+    const darts = data.seat_type.find((seat) =>
+      seat.seat_name === 'ダーツ' || String(seat.category_id) === '10');
+    if (!darts || typeof darts.seat_status !== 'string') return 'unknown';
+    const status = darts.seat_status.trim();
+    if (status.includes('満席') || /^残\s*0/.test(status)) return 'full';
+    if (/残\s*(?:[1-9]\d*|10席以上)/.test(status) || status.includes('空席あり')) return 'available';
+    return 'unknown';
+  }
+
+  const vacancyState = (store) => {
+    if (!store.darts.length) return { status: 'unknown', label: 'ダーツなし' };
+    const item = vacancyStatuses.get(store.code);
+    if (!item || !['available', 'full'].includes(item.status) ||
+        Date.now() - item.updatedAt > VACANCY_CACHE_MS) {
+      return { status: 'unknown', label: '情報を取得中／情報なし' };
+    }
+    return item.status === 'available'
+      ? { status: 'available', label: '空席あり' }
+      : { status: 'full', label: '満席' };
+  };
+
+  async function fetchStoreVacancy(store) {
+    if (!store.darts.length || vacancyInFlight.has(store.code)) return false;
+    const cached = vacancyStatuses.get(store.code);
+    if (cached && Date.now() - cached.updatedAt < (cached.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS)) return false;
+    vacancyInFlight.add(store.code);
+    try {
+      const key = await loadVacancyApiKey();
+      const url = new URL(VACANCY_API);
+      url.searchParams.set('store_cd', store.code);
+      const response = await fetch(url, {
+        headers: { 'x-api-key': key, Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error(`空席API HTTP ${response.status}`);
+      const data = await response.json();
+      const status = parseDartsVacancy(data);
+      if (status === 'unknown') throw new Error('ダーツ席の状態を判定できませんでした');
+      vacancyStatuses.set(store.code, { status, updatedAt: Date.now() });
+      saveVacancyCache();
+    } catch (error) {
+      vacancyStatuses.set(store.code, { status: 'error', updatedAt: Date.now() });
+      console.warn(`${store.name}の空席情報を取得できませんでした:`, error);
+    } finally {
+      vacancyInFlight.delete(store.code);
+    }
+    return true;
+  }
+
+  let vacancyQueueRunning = false;
+  let latestVisibleStores = [];
+  async function fetchVisibleVacancies(near) {
+    const targets = near.filter((store) => store.darts.length).slice(0, LIMIT);
+    if (!targets.length || vacancyQueueRunning) return;
+    vacancyQueueRunning = true;
+    let changed = false;
+    try {
+      // 同時アクセスを2件に抑え、対象は現在表示中の近隣店舗だけに限定する。
+      let next = 0;
+      const worker = async () => {
+        while (next < targets.length) {
+          const store = targets[next++];
+          if (await fetchStoreVacancy(store)) changed = true;
+        }
+      };
+      await Promise.all([worker(), worker()]);
+    } finally {
+      vacancyQueueRunning = false;
+      // 取得完了後に一度だけ再描画し、通信中の一覧・ピンのちらつきを防ぐ。
+      if (changed) render();
+      else if (latestVisibleStores.some((store) => {
+        if (!store.darts.length) return false;
+        const item = vacancyStatuses.get(store.code);
+        const ttl = item?.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS;
+        return !item || Date.now() - item.updatedAt >= ttl;
+      })) fetchVisibleVacancies(latestVisibleStores);
+    }
+  }
 
   const jst = (s) => new Date(s.replace(/\//g, '-').replace(' ', 'T') + ':00+09:00');
   const isOpen = (s, now) => !(jst(s.open) > now) && !(jst(s.close) < now);
@@ -43,17 +177,22 @@
       .sort((a, b) => a.m - b.m)
       .slice(0, LIMIT);
 
+    latestVisibleStores = near;
     pins.clearLayers();
     $('list').replaceChildren();
     near.forEach((s, i) => {
+      const vacancy = vacancyState(s);
       const marker = L.marker([s.lat, s.lng], {
-        title: s.name,
+        title: `${s.name}：${vacancy.label}`,
         zIndexOffset: (LIMIT - i) * 10, // 近い店舗を手前に出す
         icon: L.divIcon({
-          className: s.darts.length ? 'pin' : 'pin nodarts',
-          html: `<span><b>${i + 1}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
+          className: `pin ${vacancy.status}${s.darts.length ? '' : ' nodarts'}`,
+          html: '<span aria-hidden="true"></span>', iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
         }),
-      }).bindPopup(el('div', {}, el('strong', { textContent: s.name }), el('br'), vacancyLink(s))).addTo(pins);
+      }).bindPopup(el('div', {},
+        el('strong', { textContent: s.name }),
+        el('p', { className: 'vacancy-state', textContent: vacancy.label }),
+        vacancyLink(s))).addTo(pins);
 
       const name = el('button', { type: 'button', className: 'name' },
         el('span', { textContent: `${i + 1}. ${s.name}` }),
@@ -67,7 +206,8 @@
       marker.on('popupclose', () => li.classList.remove('active'));
       $('list').append(li);
     });
-    $('status').textContent = `${originLabel}から近い順に${near.length}店舗(直線距離)`;
+    $('status').textContent = `${originLabel}から近い順に${near.length}店舗(直線距離)・ダーツ空席情報は対象最大20店舗`;
+    fetchVisibleVacancies(near);
     return near;
   }
 
@@ -141,4 +281,5 @@
   $('recenter').onclick = () => (me ? map.setView(me.latlng, Math.max(map.getZoom(), 15)) : locate());
   $('dartsOnly').onchange = render;
   locate();
+  // 初回検索時に表示中の店舗だけ取得。再読込後も10分キャッシュを利用。
 })();
