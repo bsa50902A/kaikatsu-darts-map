@@ -1,10 +1,11 @@
 // 快活CLUBのダーツ空席を中継する。
-// 全利用者が1つの VacancyStore を共有し、同じ店舗への問い合わせを10分に1回までに抑える。
+// 全利用者が1つの VacancyStore を共有し、同じ店舗への問い合わせを公式の更新1回につき1回までに抑える。
 import { DurableObject } from 'cloudflare:workers';
 import storeCodes from './store-codes.json';
 
-const FRESH_MS = 10 * 60 * 1000;
-const RETRY_MS = 2 * 60 * 1000; // 取得に失敗した店舗を再試行するまでの間隔
+// 公式の空席は10分刻みで更新され、数分遅れて出そろう。同じ回の情報なら取り直さない (app.js と同じ規則)
+const round = (time) => Math.floor((time - 3 * 60 * 1000) / (10 * 60 * 1000));
+const RETRY_MS = 2 * 60 * 1000; // 通信に失敗した店舗を再試行するまでの間隔
 const MAX_STORES = 20;
 const known = new Set(storeCodes);
 
@@ -33,7 +34,8 @@ export class VacancyStore extends DurableObject {
     const saved = await this.ctx.storage.get(codes);
     const entries = await Promise.all(codes.map(async (code) => {
       const hit = saved.get(code);
-      const fresh = hit && Date.now() - hit.at < (hit.seats ? FRESH_MS : RETRY_MS);
+      const now = Date.now();
+      const fresh = hit && (hit.seats ? round(hit.at) === round(now) : now - hit.at < RETRY_MS);
       return [code, fresh ? hit : await this.refresh(code)];
     }));
     return Object.fromEntries(entries);
@@ -56,8 +58,8 @@ export class VacancyStore extends DurableObject {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (data.status !== 0) throw new Error(`status ${data.status}`);
-      seats = Object.values(data.seat_type ?? {})
+      // status が 0 以外なら、公式側にその店舗の空席情報がない。空の一覧として次の更新まで覚えておく
+      seats = data.status !== 0 ? [] : Object.values(data.seat_type ?? {})
         .filter((s) => s.seat_name?.includes('ダーツ'))
         .map((s) => ({ name: s.seat_name, status: s.seat_status }));
     } catch (e) {

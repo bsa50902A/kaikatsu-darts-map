@@ -29,9 +29,15 @@ label { display:inline-flex; align-items:center; gap:6px; min-height:32px; }
 :focus-visible { outline:3px solid #e39a1f; outline-offset:2px; }
 footer { padding:16px; color:var(--muted); font-size:12px; }
 footer p { margin:0 0 4px; }
-/* 店舗ピン: 数字は表示せず、ダーツの空席状況を色で示す */
-.pin span { position:absolute; left:0; top:0; display:block; width:34px; height:34px;
+/* 店舗ピン: ダーツの空席状況を色と残席数で示す */
+.pin span { position:absolute; left:0; top:0; display:grid; place-items:center; width:34px; height:34px;
   border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#7b858a; border:2px solid #fff; box-shadow:-1px 1px 5px #0007; }
+.pin b { transform:rotate(45deg); color:#fff; font-size:13px; line-height:1; white-space:nowrap; }
+.seats { margin:2px 0; font-weight:700; }
+.seats.available { color:#18864b; }
+.seats.full { color:#d93025; }
+.seats.unknown { color:var(--muted); font-weight:400; }
+.info:empty { display:none; }
 .pin.available span { background:#18864b; }
 .pin.full span { background:#d93025; }
 .pin.nodarts span { background:#7b858a; }
