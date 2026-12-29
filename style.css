@@ -51,7 +51,9 @@ footer p { margin:0 0 4px; }
 .leaflet-popup-content a.vacancy { color:#fff; margin-top:8px; }
 @media (max-width:760px) {
   body { display:block; }
-  #mapArea { height:42dvh; }
-  #panel { height:58dvh; border:0; }
+  /* iPhoneでは地図を画面の約65%にし、店舗一覧は下側でスクロール */
+  #mapArea { height:65dvh; min-height:360px; }
+  #panel { height:35dvh; min-height:190px; border:0; }
+  #status { white-space:pre-line; }
   header { position:static; }
 }
