@@ -46,29 +46,26 @@
 
   function loadVacancyApiKey() {
     if (vacancyApiKeyPromise) return vacancyApiKeyPromise;
-    vacancyApiKeyPromise = new Promise((resolve, reject) => {
-      // 公式JSは「prod_api_key = ...」という暗黙のグローバル代入を行う。
-      // ページ側で先にグローバルプロパティを作っておくことで、
-      // strict mode相当の実行環境でも代入先を解決できるようにする。
-      window.prod_api_key = '';
-      window.__kaikatsuVacancyKey = '';
-      const script = document.createElement('script');
-      script.src = VACANCY_JS;
-      script.async = true;
-      script.onload = () => {
-        const startedAt = Date.now();
-        const checkKey = () => {
-          const key = window.prod_api_key || window.__kaikatsuVacancyKey;
-          if (typeof key === 'string' && key.length) resolve(key);
-          else if (Date.now() - startedAt > 5000) reject(new Error('公式JSは読み込めましたが、APIキーが設定されませんでした'));
-          else window.setTimeout(checkKey, 50);
-        };
-        checkKey();
-      };
-      script.onerror = () => reject(new Error('公式空席スクリプトを読み込めませんでした'));
-      document.head.append(script);
-    }).catch((error) => {
-      // 一時的な読み込み失敗なら、次の店舗取得時に再試行できるようにする。
+    vacancyApiKeyPromise = (async () => {
+      // 外部JSの変数スコープには依存せず、公式公開JSのソースからキーを抽出する。
+      // APIキー自体は画面・ログ・ストレージへ出力しない。
+      let response;
+      try {
+        response = await fetch(VACANCY_JS, {
+          mode: 'cors',
+          cache: 'no-store',
+          headers: { Accept: 'text/javascript, application/javascript, */*' },
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (error) {
+        throw new Error('公式JSの取得に失敗しました（CORSまたは通信制限）: ' + (error?.message || String(error)));
+      }
+      if (!response.ok) throw new Error(`公式JS取得 HTTP ${response.status}`);
+      const source = await response.text();
+      const match = source.match(/\\bprod_api_key\\s*=\\s*['"]([^'"]+)['"]/);
+      if (!match) throw new Error('公式JS内にAPIキーの代入が見つかりませんでした');
+      return match[1];
+    })().catch((error) => {
       vacancyApiKeyPromise = null;
       throw error;
     });
