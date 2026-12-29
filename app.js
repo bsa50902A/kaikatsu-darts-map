@@ -116,6 +116,7 @@
   }
 
   let vacancyQueueRunning = false;
+  let latestVisibleStores = [];
   async function fetchVisibleVacancies(near) {
     const targets = near.filter((store) => store.darts.length).slice(0, LIMIT);
     if (!targets.length || vacancyQueueRunning) return;
@@ -135,6 +136,12 @@
       vacancyQueueRunning = false;
       // 取得完了後に一度だけ再描画し、通信中の一覧・ピンのちらつきを防ぐ。
       if (changed) render();
+      else if (latestVisibleStores.some((store) => {
+        if (!store.darts.length) return false;
+        const item = vacancyStatuses.get(store.code);
+        const ttl = item?.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS;
+        return !item || Date.now() - item.updatedAt >= ttl;
+      })) fetchVisibleVacancies(latestVisibleStores);
     }
   }
 
@@ -164,6 +171,7 @@
       .sort((a, b) => a.m - b.m)
       .slice(0, LIMIT);
 
+    latestVisibleStores = near;
     pins.clearLayers();
     $('list').replaceChildren();
     near.forEach((s, i) => {
