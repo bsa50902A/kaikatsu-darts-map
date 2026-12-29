@@ -63,6 +63,10 @@
       };
       script.onerror = () => reject(new Error('公式空席スクリプトを読み込めませんでした'));
       document.head.append(script);
+    }).catch((error) => {
+      // 一時的な読み込み失敗なら、次の店舗取得時に再試行できるようにする。
+      vacancyApiKeyPromise = null;
+      throw error;
     });
     return vacancyApiKeyPromise;
   }
@@ -206,7 +210,11 @@
       marker.on('popupclose', () => li.classList.remove('active'));
       $('list').append(li);
     });
-    $('status').textContent = `${originLabel}から近い順に${near.length}店舗(直線距離)・ダーツ空席情報は対象最大20店舗`;
+    const states = near.map(vacancyState);
+    const availableCount = states.filter((v) => v.status === 'available').length;
+    const fullCount = states.filter((v) => v.status === 'full').length;
+    const unknownCount = states.filter((v) => v.status === 'unknown' && v.label !== 'ダーツなし').length;
+    $('status').textContent = `${originLabel}から近い順に${near.length}店舗（直線距離）\n空席あり ${availableCount}・満席 ${fullCount}・未取得 ${unknownCount}`;
     fetchVisibleVacancies(near);
     return near;
   }
