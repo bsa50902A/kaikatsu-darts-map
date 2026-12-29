@@ -54,6 +54,7 @@
     return null;
   }
 
+  const FEW_SEATS = 2; // 残りがこの席数以下なら黄色にする
   // ピンに出す短い文字と、一覧・吹き出しに出す文言
   const vacancyState = (store) => {
     if (!store.darts.length) return { status: 'unknown', label: 'ダーツなし', pin: '' };
@@ -68,7 +69,8 @@
     if (item.status === 'full') return { status: 'full', label: 'ダーツ 満席', pin: '満' };
     const count = item.label.match(/\d+/)?.[0];
     const pin = !count ? '空' : item.label.includes('以上') ? `${count}+` : `残${count}`;
-    return { status: 'available', label: `ダーツ ${item.label}`, pin };
+    const few = count && Number(count) <= FEW_SEATS;
+    return { status: 'available', color: few ? 'few' : 'available', label: `ダーツ ${item.label}`, pin };
   };
 
   const needsVacancy = (store) => {
@@ -147,7 +149,7 @@
         title: `${s.name}：${vacancy.label}`,
         zIndexOffset: (LIMIT - i) * 10, // 近い店舗を手前に出す
         icon: L.divIcon({
-          className: `pin ${vacancy.status}${s.darts.length ? '' : ' nodarts'}`,
+          className: `pin ${vacancy.color ?? vacancy.status}${s.darts.length ? '' : ' nodarts'}`,
           html: `<span aria-hidden="true"><b>${vacancy.pin}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
         }),
       }).bindPopup(el('div', {},
@@ -160,7 +162,7 @@
         el('span', { className: 'dist', textContent: distance(s.m) }));
       name.onclick = () => { map.setView([s.lat, s.lng], Math.max(map.getZoom(), 15)); marker.openPopup(); };
       const li = el('li', {}, name,
-        el('p', { className: `seats ${vacancy.status}`, textContent: vacancy.label }),
+        el('p', { className: `seats ${vacancy.color ?? vacancy.status}`, textContent: vacancy.label }),
         el('p', { className: 'info', textContent: s.address }),
         el('p', { className: 'info', textContent: s.darts.length ? `機種: ${s.darts.join('、')}` : '' }),
         el('div', { className: 'links' }, vacancyLink(s), link(routeUrl(s), '経路')));

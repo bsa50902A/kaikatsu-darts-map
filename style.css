@@ -35,10 +35,13 @@ footer p { margin:0 0 4px; }
 .pin b { transform:rotate(45deg); color:#fff; font-size:13px; line-height:1; white-space:nowrap; }
 .seats { margin:2px 0; font-weight:700; }
 .seats.available { color:#18864b; }
+.seats.few { color:#946000; }
 .seats.full { color:#d93025; }
 .seats.unknown { color:var(--muted); font-weight:400; }
 .info:empty { display:none; }
 .pin.available span { background:#18864b; }
+.pin.few span { background:#fbbc04; }
+.pin.few b { color:#1d2528; }
 .pin.full span { background:#d93025; }
 .pin.nodarts span { background:#7b858a; }
 .vacancy-state { margin:6px 0 2px; color:var(--muted); font-size:13px; font-weight:600; }
@@ -46,6 +49,7 @@ footer p { margin:0 0 4px; }
 .vacancy-legend span { display:inline-flex; align-items:center; gap:5px; }
 .vacancy-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; }
 .vacancy-legend .available { background:#18864b; }
+.vacancy-legend .few { background:#fbbc04; }
 .vacancy-legend .full { background:#d93025; }
 .vacancy-legend .unknown { background:#7b858a; }
 /* 現在地 */
