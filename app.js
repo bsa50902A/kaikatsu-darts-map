@@ -51,9 +51,15 @@
       script.src = VACANCY_JS;
       script.async = true;
       script.onload = () => {
-        const key = window.prod_api_key;
-        if (typeof key === 'string' && key.length) resolve(key);
-        else reject(new Error('公式JSからAPIキーを取得できませんでした'));
+        // 公式JS内の初期化処理が遅れて実行される場合に備えて少し待つ。
+        const startedAt = Date.now();
+        const checkKey = () => {
+          const key = window.prod_api_key;
+          if (typeof key === 'string' && key.length) resolve(key);
+          else if (Date.now() - startedAt > 3000) reject(new Error('公式JSからAPIキーを取得できませんでした'));
+          else window.setTimeout(checkKey, 50);
+        };
+        checkKey();
       };
       script.onerror = () => reject(new Error('公式空席スクリプトを読み込めませんでした'));
       document.head.append(script);
