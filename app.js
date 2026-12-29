@@ -52,12 +52,19 @@
       script.src = VACANCY_JS;
       script.async = true;
       script.onload = () => {
-        // 公式JS内の初期化処理が遅れて実行される場合に備えて少し待つ。
+        // 公式JSがトップレベルの let/const でキーを宣言している場合、
+        // window.xxx では参照できないため、同じページの通常scriptから識別子を確認する。
+        try {
+          const capture = document.createElement('script');
+          capture.textContent = "window.__kaikatsuVacancyKey = (typeof prod_api_key !== 'undefined' ? prod_api_key : window.prod_api_key) || null;";
+          document.head.append(capture);
+          capture.remove();
+        } catch { /* 下の待機処理で通常のwindow公開も確認する */ }
         const startedAt = Date.now();
         const checkKey = () => {
-          const key = window.prod_api_key;
+          const key = window.__kaikatsuVacancyKey || window.prod_api_key;
           if (typeof key === 'string' && key.length) resolve(key);
-          else if (Date.now() - startedAt > 3000) reject(new Error('公式JSからAPIキーを取得できませんでした'));
+          else if (Date.now() - startedAt > 3000) reject(new Error('公式JSは読み込めましたが、APIキー変数を参照できませんでした'));
           else window.setTimeout(checkKey, 50);
         };
         checkKey();
@@ -118,10 +125,12 @@
       vacancyStatuses.set(store.code, { status, updatedAt: Date.now() });
       saveVacancyCache();
     } catch (error) {
-      lastVacancyError = error?.message || String(error);
-      // 全店舗の取得キュー完了を待たず、最初の失敗時点で理由を画面に表示する。
+      const message = error?.message || String(error);
+      const isNewError = message !== lastVacancyError;
+      lastVacancyError = message;
+      // 同じエラーを20店舗分繰り返さず、画面には1件だけ表示する。
       const statusNode = $('status');
-      if (statusNode) {
+      if (statusNode && isNewError) {
         statusNode.textContent = statusNode.textContent.split('\\n取得エラー:')[0] + `\n取得エラー: ${lastVacancyError}`;
       }
       vacancyStatuses.set(store.code, { status: 'error', updatedAt: Date.now() });
