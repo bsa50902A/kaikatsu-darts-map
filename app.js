@@ -87,9 +87,9 @@
   };
 
   async function fetchStoreVacancy(store) {
-    if (!store.darts.length || vacancyInFlight.has(store.code)) return;
+    if (!store.darts.length || vacancyInFlight.has(store.code)) return false;
     const cached = vacancyStatuses.get(store.code);
-    if (cached && Date.now() - cached.updatedAt < (cached.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS)) return;
+    if (cached && Date.now() - cached.updatedAt < (cached.status === 'error' ? VACANCY_ERROR_RETRY_MS : VACANCY_CACHE_MS)) return false;
     vacancyInFlight.add(store.code);
     try {
       const key = await loadVacancyApiKey();
@@ -111,8 +111,8 @@
       console.warn(`${store.name}の空席情報を取得できませんでした:`, error);
     } finally {
       vacancyInFlight.delete(store.code);
-      render();
     }
+    return true;
   }
 
   let vacancyQueueRunning = false;
@@ -120,18 +120,21 @@
     const targets = near.filter((store) => store.darts.length).slice(0, LIMIT);
     if (!targets.length || vacancyQueueRunning) return;
     vacancyQueueRunning = true;
+    let changed = false;
     try {
       // 同時アクセスを2件に抑え、対象は現在表示中の近隣店舗だけに限定する。
       let next = 0;
       const worker = async () => {
         while (next < targets.length) {
           const store = targets[next++];
-          await fetchStoreVacancy(store);
+          if (await fetchStoreVacancy(store)) changed = true;
         }
       };
       await Promise.all([worker(), worker()]);
     } finally {
       vacancyQueueRunning = false;
+      // 取得完了後に一度だけ再描画し、通信中の一覧・ピンのちらつきを防ぐ。
+      if (changed) render();
     }
   }
 
