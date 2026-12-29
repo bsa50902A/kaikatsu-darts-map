@@ -25,7 +25,7 @@
     <label><input id="dartsOnly" type="checkbox" checked> ダーツがある店舗だけ</label>
     <form id="passForm" hidden>
       <label for="pass">合言葉</label>
-      <input id="pass" type="password" autocomplete="current-password" aria-describedby="passHint" required>
+      <input id="pass" type="text" lang="ja" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="passHint" required>
       <button type="submit">空席を表示</button>
       <p id="passHint"></p>
       <p id="passError" role="alert"></p>
@@ -54,6 +54,6 @@
 <script src="basemap.js?v=17"></script>
 <script src="stores.js?v=4"></script>
 <script src="config.js?v=14"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
