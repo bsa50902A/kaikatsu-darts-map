@@ -26,7 +26,7 @@
 
 ### 中継サーバーの設定
 
-1. Cloudflare の Workers でこのリポジトリを連携し、ルートディレクトリを `worker`、デプロイコマンドを `npx wrangler deploy` にします。
+1. Cloudflare の Worker `kaikatsu-darts-map` をこのリポジトリと連携します。設定は `wrangler.jsonc` にあり、本番ブランチは `main`、デプロイコマンドは `npx wrangler deploy` です。
 2. Workers の設定で、快活CLUBから利用を許可されたキーを `KAIKATSU_API_KEY` という名前の Secret に登録します。リポジトリには書きません。
 3. 発行された `https://….workers.dev` のURLを `config.js` に書きます。
 

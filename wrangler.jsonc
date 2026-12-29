@@ -1,6 +1,6 @@
 {
-  "name": "kaikatsu-darts-vacancy",
-  "main": "src/index.js",
+  "name": "kaikatsu-darts-map",
+  "main": "worker/src/index.js",
   "compatibility_date": "2026-11-01",
   "vars": {
     "ALLOWED_ORIGIN": "https://bsa50902a.github.io",
