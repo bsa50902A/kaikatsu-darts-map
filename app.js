@@ -122,7 +122,7 @@
       // 全店舗の取得キュー完了を待たず、最初の失敗時点で理由を画面に表示する。
       const statusNode = $('status');
       if (statusNode) {
-        statusNode.textContent = statusNode.textContent.replace(/\\n取得エラー:.*$/, '') + `\\n取得エラー: ${lastVacancyError}`;
+        statusNode.textContent = statusNode.textContent.split('\\n取得エラー:')[0] + `\n取得エラー: ${lastVacancyError}`;
       }
       vacancyStatuses.set(store.code, { status: 'error', updatedAt: Date.now() });
       console.warn(`${store.name}の空席情報を取得できませんでした:`, error);
