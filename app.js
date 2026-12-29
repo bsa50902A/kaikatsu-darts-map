@@ -5,9 +5,9 @@
   $('updated').textContent = updated;
 
   const map = L.map('map').setView([35.681, 139.767], 12);
-  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>',
+  L.maplibreGL({
+    style: window.BASEMAP_STYLE,
+    attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   const pins = L.layerGroup().addTo(map);
   let centerMark; // 「地図の中心から探す」で使った地点
@@ -70,6 +70,18 @@
     return near;
   }
 
+  // 指定地点を必ず中央に置き、いちばん近い店舗も画面に入る縮尺にする
+  function focus([lat, lng], store) {
+    let zoom = 15;
+    if (store) {
+      const dLat = Math.abs(store.lat - lat);
+      const dLng = Math.abs(store.lng - lng);
+      const fit = map.getBoundsZoom([[lat - dLat, lng - dLng], [lat + dLat, lng + dLng]], false, L.point(80, 80));
+      zoom = Math.max(10, Math.min(15, fit));
+    }
+    map.setView([lat, lng], zoom, { animate: false });
+  }
+
   function search(latlng, label) {
     origin = latlng;
     originLabel = label;
@@ -78,7 +90,7 @@
       centerMark = L.circleMarker(latlng, { radius: 6, color: '#1d2528', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(map);
     }
     const near = render();
-    if (near.length) map.fitBounds(L.latLngBounds([latlng, ...near.slice(0, 5).map((s) => [s.lat, s.lng])]), { padding: [40, 40], maxZoom: 15 });
+    focus(latlng, near[0]);
   }
 
   // 青い丸と、測位誤差を示す円を現在地に置く

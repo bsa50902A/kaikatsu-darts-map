@@ -6,8 +6,6 @@ body { display:grid; grid-template-columns:380px 1fr; color:var(--ink); backgrou
 #panel { grid-column:1; grid-row:1; height:100dvh; overflow-y:auto; border-right:1px solid var(--line); }
 #mapArea { grid-column:2; grid-row:1; height:100dvh; position:relative; }
 #map { height:100%; z-index:0; }
-/* 店舗と現在地が目立つよう、背景の地図を淡くする */
-.leaflet-tile-pane { filter:saturate(.55) contrast(.7) brightness(1.15); }
 #recenter { position:absolute; right:12px; bottom:32px; z-index:1; display:grid; place-items:center; width:48px; height:48px;
   padding:0; border:0; border-radius:50%; background:#fff; color:#1a73e8; box-shadow:0 1px 5px #0006; }
 header { position:sticky; top:0; z-index:1; background:var(--bg); padding:16px; border-bottom:1px solid var(--line); }
