@@ -16,6 +16,8 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      STORE_CODE: '20283'
     steps:
       - uses: actions/checkout@v4
       - name: Check official vacancy API
