@@ -23,6 +23,7 @@
   const VACANCY_API = 'https://jx5rl6ilkg.execute-api.ap-northeast-1.amazonaws.com/prd/empty_seat';
   const VACANCY_JS = 'https://www.kaikatsu.jp/common/js/shop_vacancy.js';
   let vacancyApiKeyPromise;
+  let lastVacancyError = '';
 
   // 成功した結果だけを端末内に保存し、ページ再読込時も10分間は再利用する。
   try {
@@ -117,6 +118,7 @@
       vacancyStatuses.set(store.code, { status, updatedAt: Date.now() });
       saveVacancyCache();
     } catch (error) {
+      lastVacancyError = error?.message || String(error);
       vacancyStatuses.set(store.code, { status: 'error', updatedAt: Date.now() });
       console.warn(`${store.name}の空席情報を取得できませんでした:`, error);
     } finally {
@@ -214,7 +216,7 @@
     const availableCount = states.filter((v) => v.status === 'available').length;
     const fullCount = states.filter((v) => v.status === 'full').length;
     const unknownCount = states.filter((v) => v.status === 'unknown' && v.label !== 'ダーツなし').length;
-    $('status').textContent = `${originLabel}から近い順に${near.length}店舗（直線距離）\n空席あり ${availableCount}・満席 ${fullCount}・未取得 ${unknownCount}`;
+    $('status').textContent = `${originLabel}から近い順に${near.length}店舗（直線距離）\n空席あり ${availableCount}・満席 ${fullCount}・未取得 ${unknownCount}${lastVacancyError ? `\n取得エラー: ${lastVacancyError}` : ''}`;
     fetchVisibleVacancies(near);
     return near;
   }
