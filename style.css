@@ -50,6 +50,9 @@ footer p { margin:0 0 4px; }
 .vacancy-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; }
 .vacancy-legend .available { background:#18864b; }
 .vacancy-legend .few { background:#fbbc04; }
+.vacancy-legend .line { width:22px; height:5px; border-radius:3px; }
+.vacancy-legend .rail { background:#46546b; }
+.vacancy-legend .subway { background:#9a86d0; }
 .vacancy-legend .full { background:#d93025; }
 .vacancy-legend .unknown { background:#7b858a; }
 /* 現在地 */

@@ -5,10 +5,21 @@
   $('updated').textContent = updated;
 
   const map = L.map('map').setView([35.681, 139.767], 12);
-  L.maplibreGL({
+  const base = L.maplibreGL({
     style: window.BASEMAP_STYLE,
     attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
+  // 駅の丸 (白地に濃い縁)
+  const gl = base.getMaplibreMap();
+  gl.on('styleimagemissing', ({ id }) => {
+    if (id !== 'station-dot' || gl.hasImage(id)) return;
+    const ctx = Object.assign(document.createElement('canvas'), { width: 45, height: 45 }).getContext('2d');
+    ctx.arc(22.5, 22.5, 16, 0, Math.PI * 2);
+    Object.assign(ctx, { fillStyle: '#fff', strokeStyle: '#1d2528', lineWidth: 8 });
+    ctx.fill();
+    ctx.stroke();
+    gl.addImage(id, ctx.getImageData(0, 0, 45, 45), { pixelRatio: 3 });
+  });
   const pins = L.layerGroup().addTo(map);
   let centerMark; // 「地図の中心から探す」で使った地点
   let me = null; // 現在地 { latlng, dot, circle }

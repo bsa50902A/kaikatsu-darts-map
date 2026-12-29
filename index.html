@@ -6,7 +6,7 @@
 <title>近くの快活CLUB ダーツマップ</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="mapArea">
@@ -33,6 +33,10 @@
       <span><i class="full"></i>満席</span>
       <span><i class="unknown"></i>情報なし・ダーツなし</span>
     </span></p>
+    <p>線路の色：<span class="vacancy-legend">
+      <span><i class="line rail"></i>JR・私鉄など</span>
+      <span><i class="line subway"></i>地下鉄・路面電車など</span>
+    </span></p>
     <p>空席情報は、表示中の近隣ダーツ設置店（最大20店舗）を対象に公式の更新(約10分ごと)に合わせて取得します。予約は未反映の場合があるため、公式ページでもご確認ください。</p>
     <p>非公式のアプリです。店舗データ取得日: <span id="updated"></span></p>
   </footer>
@@ -40,9 +44,9 @@
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/leaflet-maplibre-gl.js"></script>
-<script src="basemap.js?v=4"></script>
+<script src="basemap.js?v=17"></script>
 <script src="stores.js?v=4"></script>
 <script src="config.js?v=14"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
