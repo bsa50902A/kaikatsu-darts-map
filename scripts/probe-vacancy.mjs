@@ -25,12 +25,44 @@ if (!keyMatch) throw new Error('公式JS内にprod_api_keyが見つかりませ�
 
 const endpoint = new URL(API_BASE);
 endpoint.searchParams.set('store_cd', STORE_CODE);
-const responseText = await getText(endpoint.toString(), {
+const preflight = await fetch(endpoint.toString(), {
+  method: 'OPTIONS',
+  headers: {
+    Origin: 'https://bsa50902a.github.io',
+    'Access-Control-Request-Method': 'GET',
+    'Access-Control-Request-Headers': 'x-api-key',
+  },
+});
+console.log('CORS preflight:', JSON.stringify({
+  status: preflight.status,
+  allowOrigin: preflight.headers.get('access-control-allow-origin'),
+  allowMethods: preflight.headers.get('access-control-allow-methods'),
+  allowHeaders: preflight.headers.get('access-control-allow-headers'),
+}));
+
+const apiResponse = await fetch(endpoint.toString(), {
+  headers: {
+    'User-Agent': 'Mozilla/5.0 (compatible; KaikatsuDartsMap/1.0)',
+    Origin: 'https://bsa50902a.github.io',
+    Referer: `${BASE}/shop/detail/vacancy.html?store_code=${STORE_CODE}`,
+    'x-api-key': keyMatch[1],
+    Accept: 'application/json, text/plain, */*',
+  },
+  signal: AbortSignal.timeout(20000),
+});
+if (!apiResponse.ok) throw new Error(`HTTP ${apiResponse.status} from API`);
+console.log('API CORS allow-origin:', apiResponse.headers.get('access-control-allow-origin'));
+const responseText = await apiResponse.text();
+
+/* old request block removed */
+async function unusedOldBlock() {
+const unused = await getText(endpoint.toString(), {
   'x-api-key': keyMatch[1],
   Origin: BASE,
   Referer: `${BASE}/shop/detail/vacancy.html?store_code=${STORE_CODE}`,
   Accept: 'application/json, text/plain, */*',
 });
+}
 let data;
 try {
   data = JSON.parse(responseText);
