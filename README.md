@@ -29,7 +29,7 @@
 
 1. Cloudflare の Worker `kaikatsu-darts-map` をこのリポジトリと連携します。設定は `wrangler.jsonc` にあり、本番ブランチは `main`、デプロイコマンドは `npx wrangler deploy` です。
 2. Workers の設定で、快活CLUBから利用を許可されたキーを `KAIKATSU_API_KEY` という名前の Secret に登録します。リポジトリには書きません。
-3. 空席を見る人を限るなら、合言葉を `APP_PASSPHRASE` という名前の Secret に登録します。未登録なら誰でも見られます。
+3. 空席を見る人を限るなら、合言葉を `APP_PASSPHRASE` という名前の Secret に登録します。未登録なら誰でも見られます。入力欄に出すヒントは `APP_HINT` という名前の Secret に登録します(省略可)。
 4. 発行された `https://….workers.dev` のURLを `config.js` に書きます。
 
 空席状況は実際の利用状況や予約と一致しない場合があります。最終確認には公式の空席ページを利用してください。

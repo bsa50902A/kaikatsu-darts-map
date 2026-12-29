@@ -98,8 +98,9 @@
   let locked = false; // 合言葉の入力待ち。この間は問い合わせない
   try { passphrase = localStorage.getItem(PASS_KEY) || ''; } catch { /* 保存できない環境では毎回入力 */ }
 
-  function askPassphrase() {
+  function askPassphrase(hint) {
     locked = true;
+    $('passHint').textContent = hint ? `ヒント: ${hint}` : '';
     $('passError').textContent = passphrase ? '合言葉が違います。もう一度入力してください。' : '';
     $('passForm').hidden = false;
   }
@@ -129,7 +130,7 @@
         signal: AbortSignal.timeout(20000),
       });
       if (response.status === 401) {
-        askPassphrase();
+        askPassphrase((await response.json().catch(() => ({}))).hint);
         throw new Error('合言葉を入力すると空席が表示されます');
       }
       if (response.status === 429) throw new Error('アクセスが多すぎます。1分ほど待ってください');

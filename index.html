@@ -6,7 +6,7 @@
 <title>近くの快活CLUB ダーツマップ</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="mapArea">
@@ -25,8 +25,9 @@
     <label><input id="dartsOnly" type="checkbox" checked> ダーツがある店舗だけ</label>
     <form id="passForm" hidden>
       <label for="pass">合言葉</label>
-      <input id="pass" type="password" autocomplete="current-password" required>
+      <input id="pass" type="password" autocomplete="current-password" aria-describedby="passHint" required>
       <button type="submit">空席を表示</button>
+      <p id="passHint"></p>
       <p id="passError" role="alert"></p>
     </form>
     <p id="status" role="status"></p>
@@ -53,6 +54,6 @@
 <script src="basemap.js?v=17"></script>
 <script src="stores.js?v=4"></script>
 <script src="config.js?v=14"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

@@ -37,7 +37,9 @@ export default {
     // 合言葉の総当たりを防ぐため、照合の前に回数を数える
     const { success } = await env.LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'local' });
     if (!success) return reply({ error: 'too many requests' }, 429);
-    if (!(await passes(request.headers.get('X-Passphrase'), env.APP_PASSPHRASE))) return reply({ error: 'passphrase' }, 401);
+    if (!(await passes(request.headers.get('X-Passphrase'), env.APP_PASSPHRASE))) {
+      return reply({ error: 'passphrase', hint: env.APP_HINT ?? '' }, 401);
+    }
     const codes = [...new Set((url.searchParams.get('stores') ?? '').split(','))].filter((c) => known.has(c));
     if (!codes.length || codes.length > MAX_STORES) return reply({ error: 'bad stores' }, 400);
 
