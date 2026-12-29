@@ -29,8 +29,10 @@ label { display:inline-flex; align-items:center; gap:6px; min-height:32px; }
 :focus-visible { outline:3px solid #e39a1f; outline-offset:2px; }
 footer { padding:16px; color:var(--muted); font-size:12px; }
 footer p { margin:0 0 4px; }
-.pin span { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--accent);
-  color:#fff; border:2px solid #fff; box-shadow:0 1px 4px #0006; font-weight:700; }
+/* 店舗: しずく形の赤いピン。先端が店舗の位置を指す */
+.pin span { position:absolute; left:0; top:0; display:grid; place-items:center; width:34px; height:34px;
+  border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:#d93025; border:2px solid #fff; box-shadow:-1px 1px 5px #0007; }
+.pin b { transform:rotate(45deg); color:#fff; font-size:15px; line-height:1; }
 .pin.nodarts span { background:#69767b; }
 /* 現在地 */
 .me { pointer-events:none; }

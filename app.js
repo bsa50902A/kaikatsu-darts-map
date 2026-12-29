@@ -48,9 +48,10 @@
     near.forEach((s, i) => {
       const marker = L.marker([s.lat, s.lng], {
         title: s.name,
+        zIndexOffset: (LIMIT - i) * 10, // 近い店舗を手前に出す
         icon: L.divIcon({
           className: s.darts.length ? 'pin' : 'pin nodarts',
-          html: `<span>${i + 1}</span>`, iconSize: [30, 30], popupAnchor: [0, -14],
+          html: `<span><b>${i + 1}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
         }),
       }).bindPopup(el('div', {}, el('strong', { textContent: s.name }), el('br'), vacancyLink(s))).addTo(pins);
 
