@@ -10,7 +10,10 @@
     attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>',
   }).addTo(map);
   const pins = L.layerGroup().addTo(map);
-  let originMark;
+  let centerMark; // 「地図の中心から探す」で使った地点
+  let me = null; // 現在地 { latlng, dot, circle }
+  let watching = false;
+  let wantSearch = false;
   let origin = null;
   let originLabel = '';
 
@@ -70,24 +73,59 @@
   function search(latlng, label) {
     origin = latlng;
     originLabel = label;
-    originMark?.remove();
-    originMark = L.circleMarker(latlng, { radius: 8, color: '#fff', weight: 3, fillColor: '#1769d2', fillOpacity: 1 }).addTo(map);
+    centerMark?.remove();
+    if (label !== '現在地') {
+      centerMark = L.circleMarker(latlng, { radius: 6, color: '#1d2528', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(map);
+    }
     const near = render();
     if (near.length) map.fitBounds(L.latLngBounds([latlng, ...near.slice(0, 5).map((s) => [s.lat, s.lng])]), { padding: [40, 40], maxZoom: 15 });
+  }
+
+  // 青い丸と、測位誤差を示す円を現在地に置く
+  function showMe({ coords }) {
+    const latlng = [coords.latitude, coords.longitude];
+    if (!me) {
+      me = {
+        circle: L.circle(latlng, { radius: coords.accuracy, stroke: false, fillColor: '#1a73e8', fillOpacity: 0.15, interactive: false }).addTo(map),
+        dot: L.marker(latlng, {
+          icon: L.divIcon({ className: 'me', html: '<span></span>', iconSize: [22, 22] }),
+          title: '現在地', keyboard: false, interactive: false, zIndexOffset: 1000,
+        }).addTo(map),
+      };
+    }
+    me.latlng = latlng;
+    me.dot.setLatLng(latlng);
+    me.circle.setLatLng(latlng).setRadius(coords.accuracy);
+
+    if (wantSearch) {
+      wantSearch = false;
+      search(latlng, '現在地');
+    } else if (originLabel === '現在地' && L.latLng(origin).distanceTo(latlng) > 100 && !document.querySelector('.leaflet-popup')) {
+      origin = latlng; // 100m以上動いたら、地図の表示範囲は変えずに並べ直す
+      render();
+    }
   }
 
   function locate() {
     const fail = (why) => { $('status').textContent = `${why}。地図を動かして「地図の中心から探す」を押してください。`; };
     if (!navigator.geolocation) return fail('このブラウザでは現在地を使えません');
+    if (me) return search(me.latlng, '現在地');
+    wantSearch = true;
     $('status').textContent = '現在地を取得しています…';
-    navigator.geolocation.getCurrentPosition(
-      (p) => search([p.coords.latitude, p.coords.longitude], '現在地'),
-      (e) => fail(e.code === 1 ? '位置情報が許可されていません' : '現在地を取得できませんでした'),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    if (watching) return;
+    watching = true;
+    const id = navigator.geolocation.watchPosition(showMe, (e) => {
+      if (me) return; // 一時的に測位できないだけなら、最後の位置を残す
+      navigator.geolocation.clearWatch(id);
+      watching = false;
+      if (wantSearch) fail(e.code === 1 ? '位置情報が許可されていません' : '現在地を取得できませんでした');
+      wantSearch = false;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
   }
 
   $('locate').onclick = locate;
-  $('center').onclick = () => { const c = map.getCenter(); search([c.lat, c.lng], '地図の中心'); };
+  $('center').onclick = () => { wantSearch = false; const c = map.getCenter(); search([c.lat, c.lng], '地図の中心'); };
+  $('recenter').onclick = () => (me ? map.setView(me.latlng, Math.max(map.getZoom(), 15)) : locate());
   $('dartsOnly').onchange = render;
   locate();
 })();

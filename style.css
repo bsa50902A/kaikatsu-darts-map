@@ -4,7 +4,12 @@ html,body { height:100%; margin:0; }
 body { display:grid; grid-template-columns:380px 1fr; color:var(--ink); background:var(--bg);
   font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif; }
 #panel { grid-column:1; grid-row:1; height:100dvh; overflow-y:auto; border-right:1px solid var(--line); }
-#map { grid-column:2; grid-row:1; height:100dvh; z-index:0; }
+#mapArea { grid-column:2; grid-row:1; height:100dvh; position:relative; }
+#map { height:100%; z-index:0; }
+/* 店舗と現在地が目立つよう、背景の地図を淡くする */
+.leaflet-tile-pane { filter:saturate(.55) contrast(.7) brightness(1.15); }
+#recenter { position:absolute; right:12px; bottom:32px; z-index:1; display:grid; place-items:center; width:48px; height:48px;
+  padding:0; border:0; border-radius:50%; background:#fff; color:#1a73e8; box-shadow:0 1px 5px #0006; }
 header { position:sticky; top:0; z-index:1; background:var(--bg); padding:16px; border-bottom:1px solid var(--line); }
 h1 { font-size:20px; margin:0 0 10px; }
 .controls { display:flex; gap:8px; margin-bottom:8px; }
@@ -29,10 +34,16 @@ footer p { margin:0 0 4px; }
 .pin span { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--accent);
   color:#fff; border:2px solid #fff; box-shadow:0 1px 4px #0006; font-weight:700; }
 .pin.nodarts span { background:#69767b; }
+/* 現在地 */
+.me { pointer-events:none; }
+.me span { position:absolute; inset:0; border-radius:50%; background:#1a73e8; border:3px solid #fff; box-shadow:0 1px 5px #0007; }
+.me::before { content:""; position:absolute; inset:0; border-radius:50%; background:#1a73e8; animation:pulse 2s ease-out infinite; }
+@keyframes pulse { from { transform:scale(1); opacity:.5; } to { transform:scale(2.8); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .me::before { animation:none; opacity:0; } }
 .leaflet-popup-content a.vacancy { color:#fff; margin-top:8px; }
 @media (max-width:760px) {
   body { display:block; }
-  #map { height:42dvh; }
+  #mapArea { height:42dvh; }
   #panel { height:58dvh; border:0; }
   header { position:static; }
 }

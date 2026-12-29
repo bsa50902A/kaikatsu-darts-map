@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>近くの快活CLUB ダーツマップ</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<div id="map" aria-label="店舗の地図"></div>
+<div id="mapArea">
+  <div id="map" aria-label="店舗の地図"></div>
+  <button id="recenter" type="button" aria-label="現在地に戻る" title="現在地に戻る">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
+  </button>
+</div>
 <main id="panel">
   <header>
     <h1>近くの快活CLUB</h1>
@@ -26,7 +31,7 @@
   </footer>
 </main>
 <script src="vendor/leaflet.js"></script>
-<script src="stores.js"></script>
-<script src="app.js"></script>
+<script src="stores.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
