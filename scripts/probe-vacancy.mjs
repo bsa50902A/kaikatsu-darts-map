@@ -22,7 +22,7 @@ const js = await getText(`${BASE}/common/js/shop_vacancy.js`, {
 });
 const keyMatch = js.match(/prod_api_key\s*=\s*['"]([^'"]+)['"]/);
 if (!keyMatch) throw new Error('公式JS内にprod_api_keyが見つかりません');
-const declaration = js.match(/(?:^|[;\\n])\\s*(var|let|const)?\\s*prod_api_key\\s*=/);
+const declaration = js.match(/\\b(var|let|const)\\s+prod_api_key\\s*=/);
 console.log('Official JS key declaration:', declaration?.[1] || 'implicit global');
 
 const endpoint = new URL(API_BASE);
