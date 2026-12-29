@@ -47,24 +47,20 @@
   function loadVacancyApiKey() {
     if (vacancyApiKeyPromise) return vacancyApiKeyPromise;
     vacancyApiKeyPromise = new Promise((resolve, reject) => {
-      // 公式公開JSを通常のscriptとして読み込む。APIキー自体は保存・表示しない。
+      // 公式JSは「prod_api_key = ...」という暗黙のグローバル代入を行う。
+      // ページ側で先にグローバルプロパティを作っておくことで、
+      // strict mode相当の実行環境でも代入先を解決できるようにする。
+      window.prod_api_key = '';
+      window.__kaikatsuVacancyKey = '';
       const script = document.createElement('script');
       script.src = VACANCY_JS;
       script.async = true;
       script.onload = () => {
-        // 公式JSがトップレベルの let/const でキーを宣言している場合、
-        // window.xxx では参照できないため、同じページの通常scriptから識別子を確認する。
-        try {
-          const capture = document.createElement('script');
-          capture.textContent = "window.__kaikatsuVacancyKey = (typeof prod_api_key !== 'undefined' ? prod_api_key : window.prod_api_key) || null;";
-          document.head.append(capture);
-          capture.remove();
-        } catch { /* 下の待機処理で通常のwindow公開も確認する */ }
         const startedAt = Date.now();
         const checkKey = () => {
-          const key = window.__kaikatsuVacancyKey || window.prod_api_key;
+          const key = window.prod_api_key || window.__kaikatsuVacancyKey;
           if (typeof key === 'string' && key.length) resolve(key);
-          else if (Date.now() - startedAt > 3000) reject(new Error('公式JSは読み込めましたが、APIキー変数を参照できませんでした'));
+          else if (Date.now() - startedAt > 5000) reject(new Error('公式JSは読み込めましたが、APIキーが設定されませんでした'));
           else window.setTimeout(checkKey, 50);
         };
         checkKey();
