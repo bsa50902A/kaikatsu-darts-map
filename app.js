@@ -16,6 +16,41 @@
   let wantSearch = false;
   let origin = null;
   let originLabel = '';
+  let vacancyStatuses = {};
+
+  const VACANCY_MAX_AGE_MS = 20 * 60 * 1000;
+  const vacancyState = (store) => {
+    if (!store.darts.length) return { status: 'unknown', label: 'ダーツなし' };
+    const item = vacancyStatuses[store.code];
+    if (!item || !['available', 'full'].includes(item.status)) {
+      return { status: 'unknown', label: '情報なし' };
+    }
+    const updatedAt = Date.parse(item.updatedAt);
+    const age = Date.now() - updatedAt;
+    if (!Number.isFinite(updatedAt) || age < -5 * 60 * 1000 || age > VACANCY_MAX_AGE_MS) {
+      return { status: 'unknown', label: '情報なし（データが古い）' };
+    }
+    return item.status === 'available'
+      ? { status: 'available', label: '空席あり' }
+      : { status: 'full', label: '満席' };
+  };
+
+  async function loadVacancyStatuses() {
+    try {
+      const response = await fetch(`vacancy-status.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (data.schemaVersion !== 1 || !data.stores || typeof data.stores !== 'object') {
+        throw new Error('空席データの形式が正しくありません');
+      }
+      vacancyStatuses = data.stores;
+    } catch (error) {
+      // 取得失敗は満席と扱わず、全店舗を「情報なし（灰色）」にする
+      vacancyStatuses = {};
+      console.warn('空席情報を読み込めませんでした:', error);
+    }
+    render();
+  }
 
   const jst = (s) => new Date(s.replace(/\//g, '-').replace(' ', 'T') + ':00+09:00');
   const isOpen = (s, now) => !(jst(s.open) > now) && !(jst(s.close) < now);
@@ -46,14 +81,18 @@
     pins.clearLayers();
     $('list').replaceChildren();
     near.forEach((s, i) => {
+      const vacancy = vacancyState(s);
       const marker = L.marker([s.lat, s.lng], {
-        title: s.name,
+        title: `${s.name}：${vacancy.label}`,
         zIndexOffset: (LIMIT - i) * 10, // 近い店舗を手前に出す
         icon: L.divIcon({
-          className: s.darts.length ? 'pin' : 'pin nodarts',
-          html: `<span><b>${i + 1}</b></span>`, iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
+          className: `pin ${vacancy.status}${s.darts.length ? '' : ' nodarts'}`,
+          html: '<span aria-hidden="true"></span>', iconSize: [34, 42], iconAnchor: [17, 41], popupAnchor: [0, -38],
         }),
-      }).bindPopup(el('div', {}, el('strong', { textContent: s.name }), el('br'), vacancyLink(s))).addTo(pins);
+      }).bindPopup(el('div', {},
+        el('strong', { textContent: s.name }),
+        el('p', { className: 'vacancy-state', textContent: vacancy.label }),
+        vacancyLink(s))).addTo(pins);
 
       const name = el('button', { type: 'button', className: 'name' },
         el('span', { textContent: `${i + 1}. ${s.name}` }),
@@ -141,4 +180,6 @@
   $('recenter').onclick = () => (me ? map.setView(me.latlng, Math.max(map.getZoom(), 15)) : locate());
   $('dartsOnly').onchange = render;
   locate();
+  loadVacancyStatuses();
+  window.setInterval(loadVacancyStatuses, 5 * 60 * 1000);
 })();
