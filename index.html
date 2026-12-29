@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>近くの快活CLUB ダーツマップ</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="店舗の地図"></div>
+<main id="panel">
+  <header>
+    <h1>近くの快活CLUB</h1>
+    <div class="controls">
+      <button id="locate" type="button">現在地から探す</button>
+      <button id="center" type="button" class="sub">地図の中心から探す</button>
+    </div>
+    <label><input id="dartsOnly" type="checkbox" checked> ダーツがある店舗だけ</label>
+    <p id="status" role="status"></p>
+  </header>
+  <ol id="list"></ol>
+  <footer>
+    <p>空席は快活CLUB公式ページで開きます(約10分ごとの更新、予約は未反映)。</p>
+    <p>非公式のアプリです。店舗データ取得日: <span id="updated"></span></p>
+  </footer>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script src="stores.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+:root { --ink:#1d2528; --muted:#5b686d; --line:#d9e0e2; --accent:#0b6e5f; --bg:#fff; --soft:#eef4f3; }
+* { box-sizing:border-box; }
+html,body { height:100%; margin:0; }
+body { display:grid; grid-template-columns:380px 1fr; color:var(--ink); background:var(--bg);
+  font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif; }
+#panel { grid-column:1; grid-row:1; height:100dvh; overflow-y:auto; border-right:1px solid var(--line); }
+#map { grid-column:2; grid-row:1; height:100dvh; z-index:0; }
+header { position:sticky; top:0; z-index:1; background:var(--bg); padding:16px; border-bottom:1px solid var(--line); }
+h1 { font-size:20px; margin:0 0 10px; }
+.controls { display:flex; gap:8px; margin-bottom:8px; }
+button,.vacancy { font:inherit; font-weight:600; min-height:44px; padding:8px 12px; border-radius:6px;
+  border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+button.sub { background:var(--bg); color:var(--accent); }
+.controls button { flex:1; font-size:14px; }
+label { display:inline-flex; align-items:center; gap:6px; min-height:32px; }
+#status { margin:4px 0 0; color:var(--muted); font-size:13px; }
+#list { list-style:none; margin:0; padding:0; }
+#list li { padding:14px 16px; border-bottom:1px solid var(--line); }
+#list li.active { background:var(--soft); }
+.name { all:unset; cursor:pointer; display:flex; justify-content:space-between; gap:12px; width:100%; font-weight:700; font-size:16px; }
+.dist { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.info { margin:2px 0; color:var(--muted); font-size:13px; }
+.links { display:flex; align-items:center; gap:16px; margin-top:8px; }
+.vacancy { display:inline-flex; align-items:center; text-decoration:none; font-size:14px; }
+.links a:not(.vacancy) { color:var(--accent); }
+:focus-visible { outline:3px solid #e39a1f; outline-offset:2px; }
+footer { padding:16px; color:var(--muted); font-size:12px; }
+footer p { margin:0 0 4px; }
+.pin span { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--accent);
+  color:#fff; border:2px solid #fff; box-shadow:0 1px 4px #0006; font-weight:700; }
+.pin.nodarts span { background:#69767b; }
+.leaflet-popup-content a.vacancy { color:#fff; margin-top:8px; }
+@media (max-width:760px) {
+  body { display:block; }
+  #map { height:42dvh; }
+  #panel { height:58dvh; border:0; }
+  header { position:static; }
+}
