@@ -22,6 +22,8 @@ const js = await getText(`${BASE}/common/js/shop_vacancy.js`, {
 });
 const keyMatch = js.match(/prod_api_key\s*=\s*['"]([^'"]+)['"]/);
 if (!keyMatch) throw new Error('公式JS内にprod_api_keyが見つかりません');
+const declaration = js.match(/(?:^|[;\\n])\\s*(var|let|const)?\\s*prod_api_key\\s*=/);
+console.log('Official JS key declaration:', declaration?.[1] || 'implicit global');
 
 const endpoint = new URL(API_BASE);
 endpoint.searchParams.set('store_cd', STORE_CODE);
@@ -54,15 +56,6 @@ if (!apiResponse.ok) throw new Error(`HTTP ${apiResponse.status} from API`);
 console.log('API CORS allow-origin:', apiResponse.headers.get('access-control-allow-origin'));
 const responseText = await apiResponse.text();
 
-/* old request block removed */
-async function unusedOldBlock() {
-const unused = await getText(endpoint.toString(), {
-  'x-api-key': keyMatch[1],
-  Origin: BASE,
-  Referer: `${BASE}/shop/detail/vacancy.html?store_code=${STORE_CODE}`,
-  Accept: 'application/json, text/plain, */*',
-});
-}
 let data;
 try {
   data = JSON.parse(responseText);
