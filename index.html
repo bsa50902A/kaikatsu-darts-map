@@ -6,7 +6,7 @@
 <title>近くの快活CLUB ダーツマップ</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="mapArea">
@@ -27,7 +27,12 @@
   </header>
   <ol id="list"></ol>
   <footer>
-    <p>空席は快活CLUB公式ページで開きます(約10分ごとの更新、予約は未反映)。</p>
+    <p>ピンの色：<span class="vacancy-legend">
+      <span><i class="available"></i>空席あり</span>
+      <span><i class="full"></i>満席</span>
+      <span><i class="unknown"></i>情報なし・ダーツなし</span>
+    </span></p>
+    <p>空席情報は約10分ごとに更新されますが、予約は未反映の場合があります。公式ページでもご確認ください。</p>
     <p>非公式のアプリです。店舗データ取得日: <span id="updated"></span></p>
   </footer>
 </main>
@@ -36,6 +41,6 @@
 <script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="basemap.js?v=4"></script>
 <script src="stores.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
