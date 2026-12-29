@@ -92,9 +92,30 @@
     return vacancyRound(item.updatedAt) < vacancyRound(Date.now());
   };
 
+  // --- 合言葉 (照合は中継サーバーで行い、正しいものはこの端末に覚えておく) ---
+  const PASS_KEY = 'kaikatsu-darts-passphrase';
+  let passphrase = '';
+  let locked = false; // 合言葉の入力待ち。この間は問い合わせない
+  try { passphrase = localStorage.getItem(PASS_KEY) || ''; } catch { /* 保存できない環境では毎回入力 */ }
+
+  function askPassphrase() {
+    locked = true;
+    $('passError').textContent = passphrase ? '合言葉が違います。もう一度入力してください。' : '';
+    $('passForm').hidden = false;
+  }
+  $('passForm').onsubmit = (event) => {
+    event.preventDefault();
+    passphrase = $('pass').value.trim();
+    if (!passphrase) return;
+    locked = false;
+    for (const [code, item] of vacancyStatuses) if (item.status === 'error') vacancyStatuses.delete(code);
+    render();
+  };
+
   let visibleStores = [];
   // 表示中の近隣店舗のうち、未取得か期限切れの店舗だけをまとめて問い合わせる
   async function fetchVisibleVacancies(near) {
+    if (locked) return false;
     const codes = near.filter(needsVacancy).map((store) => store.code);
     if (!codes.length) return false;
     codes.forEach((code) => vacancyInFlight.add(code));
@@ -104,10 +125,18 @@
       if (!VACANCY_API) throw new Error('中継サーバーのURLが未設定です');
       const response = await fetch(`${VACANCY_API}/vacancy?stores=${codes.join(',')}`, {
         cache: 'no-store',
+        headers: passphrase ? { 'X-Passphrase': encodeURIComponent(passphrase) } : {},
         signal: AbortSignal.timeout(20000),
       });
+      if (response.status === 401) {
+        askPassphrase();
+        throw new Error('合言葉を入力すると空席が表示されます');
+      }
+      if (response.status === 429) throw new Error('アクセスが多すぎます。1分ほど待ってください');
       if (!response.ok) throw new Error(`中継サーバー HTTP ${response.status}`);
       ({ stores } = await response.json());
+      $('passForm').hidden = true;
+      if (passphrase) try { localStorage.setItem(PASS_KEY, passphrase); } catch { /* 保存できなくても使える */ }
     } catch (error) {
       lastVacancyError = error?.message || String(error);
       console.warn('空席情報を取得できませんでした:', error);
@@ -185,7 +214,7 @@
     const availableCount = states.filter((v) => v.status === 'available').length;
     const fullCount = states.filter((v) => v.status === 'full').length;
     const unknownCount = states.filter((v) => v.status === 'unknown' && v.label !== 'ダーツなし').length;
-    $('status').textContent = `${originLabel}から近い順に${near.length}店舗（直線距離）\n空席あり ${availableCount}・満席 ${fullCount}・未取得 ${unknownCount}${lastVacancyError ? `\n取得エラー: ${lastVacancyError}` : ''}`;
+    $('status').textContent = `${originLabel}から近い順に${near.length}店舗（直線距離）\n空席あり ${availableCount}・満席 ${fullCount}・未取得 ${unknownCount}${lastVacancyError ? `\n${locked ? '' : '取得エラー: '}${lastVacancyError}` : ''}`;
     loading.then((changed) => { if (changed) render(); }); // 取得完了後に一度だけ描き直す
     return near;
   }

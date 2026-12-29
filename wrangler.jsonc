@@ -6,7 +6,9 @@
     "ALLOWED_ORIGIN": "https://bsa50902a.github.io",
     "KAIKATSU_API_URL": "https://jx5rl6ilkg.execute-api.ap-northeast-1.amazonaws.com/prd/empty_seat"
   },
-  // キーは KAIKATSU_API_KEY という名前の Secret に登録する。ここには書かない。
+  // キーは KAIKATSU_API_KEY、合言葉は APP_PASSPHRASE という名前の Secret に登録する。ここには書かない。
+  // 1つの接続元から1分に30回まで
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "VACANCY", "class_name": "VacancyStore" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VacancyStore"] }]
 }

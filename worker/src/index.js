@@ -9,6 +9,16 @@ const RETRY_MS = 2 * 60 * 1000; // 通信に失敗した店舗を再試行する
 const MAX_STORES = 20;
 const known = new Set(storeCodes);
 
+// APP_PASSPHRASE が未登録の間は、合言葉なしで使える
+async function passes(given, expected) {
+  if (!expected) return true;
+  let text;
+  try { text = decodeURIComponent(given ?? ''); } catch { return false; }
+  const digest = (s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.normalize('NFKC').trim()));
+  const [a, b] = await Promise.all([digest(text), digest(expected)]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -17,8 +27,17 @@ export default {
     if (origin === env.ALLOWED_ORIGIN) headers['Access-Control-Allow-Origin'] = origin;
     const reply = (body, status = 200) => Response.json(body, { status, headers });
 
+    if (request.method === 'OPTIONS' && headers['Access-Control-Allow-Origin']) {
+      headers['Access-Control-Allow-Headers'] = 'X-Passphrase';
+      headers['Access-Control-Max-Age'] = '86400';
+      return new Response(null, { status: 204, headers });
+    }
     if (request.method !== 'GET' || url.pathname !== '/vacancy') return reply({ error: 'not found' }, 404);
     if (!env.KAIKATSU_API_KEY) return reply({ error: 'KAIKATSU_API_KEY is not set' }, 503);
+    // 合言葉の総当たりを防ぐため、照合の前に回数を数える
+    const { success } = await env.LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'local' });
+    if (!success) return reply({ error: 'too many requests' }, 429);
+    if (!(await passes(request.headers.get('X-Passphrase'), env.APP_PASSPHRASE))) return reply({ error: 'passphrase' }, 401);
     const codes = [...new Set((url.searchParams.get('stores') ?? '').split(','))].filter((c) => known.has(c));
     if (!codes.length || codes.length > MAX_STORES) return reply({ error: 'bad stores' }, 400);
 
