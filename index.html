@@ -6,12 +6,15 @@
 <title>近くの快活CLUB ダーツマップ</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <div id="mapArea">
   <div id="map" aria-label="店舗の地図"></div>
-  <button id="recenter" type="button" aria-label="現在地に戻る" title="現在地に戻る">
+  <button id="refresh" class="round" type="button" aria-label="空席を更新" title="空席を更新">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 2.5v5h-5"/></svg>
+  </button>
+  <button id="recenter" class="round" type="button" aria-label="現在地に戻る" title="現在地に戻る">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
   </button>
 </div>
@@ -54,6 +57,6 @@
 <script src="basemap.js?v=17"></script>
 <script src="stores.js?v=4"></script>
 <script src="config.js?v=14"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

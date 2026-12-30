@@ -6,8 +6,13 @@ body { display:grid; grid-template-columns:380px 1fr; color:var(--ink); backgrou
 #panel { grid-column:1; grid-row:1; height:100dvh; overflow-y:auto; border-right:1px solid var(--line); }
 #mapArea { grid-column:2; grid-row:1; height:100dvh; position:relative; }
 #map { height:100%; z-index:0; }
-#recenter { position:absolute; right:12px; bottom:32px; z-index:1; display:grid; place-items:center; width:48px; height:48px;
+.round { position:absolute; right:12px; z-index:1; display:grid; place-items:center; width:48px; height:48px;
   padding:0; border:0; border-radius:50%; background:#fff; color:#1a73e8; box-shadow:0 1px 5px #0006; }
+#recenter { bottom:32px; }
+#refresh { top:12px; }
+#refresh:disabled svg { animation:turn .8s linear infinite; }
+@keyframes turn { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #refresh:disabled { opacity:.5; } #refresh:disabled svg { animation:none; } }
 header { position:sticky; top:0; z-index:1; background:var(--bg); padding:16px; border-bottom:1px solid var(--line); }
 h1 { font-size:20px; margin:0 0 10px; }
 .controls { display:flex; gap:8px; margin-bottom:8px; }
